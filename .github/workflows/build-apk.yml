@@ -1,5 +1,4 @@
-name: Build Hunter Discipline Lab APK
-
+name: Build Hunter Discipline APK
 on:
   workflow_dispatch:
   push:
@@ -9,10 +8,8 @@ on:
       - '*.gradle'
       - 'gradle.properties'
       - '.github/workflows/build-apk.yml'
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,7 +21,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools'
+          packages: platform-tools
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -39,6 +36,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Hunter-Discipline-Lab-V2-debug
+          name: Hunter-Discipline-V3-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
