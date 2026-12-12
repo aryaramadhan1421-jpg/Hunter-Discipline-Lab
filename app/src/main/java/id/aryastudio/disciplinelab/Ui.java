@@ -8,7 +8,7 @@ import android.view.View;
 import android.widget.*;
 
 final class Ui {
-    static final int BG=Color.rgb(10,16,28), PANEL=Color.rgb(19,31,47), TEXT=Color.rgb(235,245,250), MUTED=Color.rgb(170,190,209), CYAN=Color.rgb(85,216,239), RED=Color.rgb(255,155,159);
+    static final int BG=Color.rgb(14,22,40), PANEL=Color.rgb(23,38,66), TEXT=Color.rgb(235,245,250), MUTED=Color.rgb(170,190,209), CYAN=Color.rgb(151,191,247), RED=Color.rgb(255,155,159);
     static int dp(Context c, int v) { return Math.round(v*c.getResources().getDisplayMetrics().density); }
     static GradientDrawable shape(Context c, int color, int stroke) { GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(c,14)); if(stroke!=0)d.setStroke(dp(c,1),stroke);return d; }
     static LinearLayout column(Context c) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }

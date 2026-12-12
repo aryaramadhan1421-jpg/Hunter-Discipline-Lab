@@ -5,12 +5,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent><intent><action android:name="android.intent.action.DIAL"/></intent></queries>
-    <application android:theme="@style/AppTheme" android:label="Hunter Discipline Lab" android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@android:drawable/ic_lock_lock">
+    <application android:theme="@style/AppTheme" android:label="Hunter Discipline" android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@drawable/ic_discipline">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <service android:name=".SealService" android:exported="false" android:foregroundServiceType="specialUse">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started, time-limited local distraction blocking with visible notification and visible emergency unlock controls"/>
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled local app restrictions with visible notification and emergency controls"/>
         </service>
     </application>
 </manifest>

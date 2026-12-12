@@ -1,40 +1,8 @@
 package id.aryastudio.disciplinelab;
-import java.util.Set;
+import java.time.*;
 public class RulesTest {
-    static int count=0;
-    static void check(boolean x){if(!x)throw new AssertionError("Case "+(count+1));count++;}
-    public static void main(String[] args){
-        Set<String> selected=Set.of("social","phone"), safe=Set.of("phone");
-        check(SessionRules.shouldSeal(true,true,true,"social",selected,safe));
-        check(!SessionRules.shouldSeal(false,true,true,"social",selected,safe));
-        check(!SessionRules.shouldSeal(true,false,true,"social",selected,safe));
-        check(!SessionRules.shouldSeal(true,true,false,"social",selected,safe));
-        check(!SessionRules.shouldSeal(true,true,true,"phone",selected,safe));
-        check(!SessionRules.shouldSeal(true,true,true,"notes",selected,safe));
-        check(!SessionRules.shouldSeal(true,true,true,null,selected,safe));
-        check(SessionRules.durationMs(1)==60000);
-        check(SessionRules.durationMs(5)==300000);
-        check(SessionRules.durationMs(25)==1500000);
-        try{SessionRules.durationMs(0);throw new AssertionError();}catch(IllegalArgumentException expected){count++;}
-        check(SessionRules.remaining(100,120)==0);
-        check(SessionRules.remaining(100,25)==75);
-        check(SessionRules.durationMs(180)==10800000);
-        try{SessionRules.durationMs(181);throw new AssertionError();}catch(IllegalArgumentException expected){count++;}
-        check(SessionRules.Mode.parse("STRICT")==SessionRules.Mode.STRICT);
-        check(SessionRules.Mode.parse(null)==SessionRules.Mode.NORMAL);
-        check(SessionRules.canExit(SessionRules.Mode.NORMAL,100,100,null));
-        check(!SessionRules.canExit(SessionRules.Mode.FLEX,100,10099,null));
-        check(SessionRules.canExit(SessionRules.Mode.FLEX,100,10100,null));
-        check(!SessionRules.canExit(SessionRules.Mode.STRICT,100,60099,SessionRules.PHRASE));
-        check(!SessionRules.canExit(SessionRules.Mode.STRICT,100,60100,"wrong"));
-        check(SessionRules.canExit(SessionRules.Mode.STRICT,100,60100,SessionRules.PHRASE));
-        check(!SessionRules.canExit(SessionRules.Mode.STRICT,-1,90000,SessionRules.PHRASE));
-        check(SessionRules.breakUntil(SessionRules.Mode.FLEX,false,100,999999)==300100);
-        check(SessionRules.breakUntil(SessionRules.Mode.FLEX,false,100,200)==200);
-        check(SessionRules.breakUntil(SessionRules.Mode.FLEX,true,100,999999)==0);
-        check(SessionRules.breakUntil(SessionRules.Mode.STRICT,false,100,999999)==0);
-        check(SessionRules.breakUntil(SessionRules.Mode.NORMAL,false,100,999999)==0);
-        check(SessionRules.breakUntil(SessionRules.Mode.FLEX,false,100,100)==0);
-        System.out.println(count+"/"+count+" core rule tests passed");
-    }
+ static int n;static void check(boolean b){if(!b)throw new AssertionError("case "+(n+1));n++;}static ZonedDateTime at(String date){return LocalDateTime.parse(date).atZone(ZoneId.of("Asia/Jakarta"));}
+ public static void main(String[] args){
+ check(RuleMath.scheduled(1,1260,360,at("2026-12-07T21:00")));check(RuleMath.scheduled(1,1260,360,at("2026-12-08T05:59")));check(!RuleMath.scheduled(1,1260,360,at("2026-12-08T06:00")));check(!RuleMath.scheduled(1,1260,360,at("2026-12-08T21:00")));check(!RuleMath.scheduled(1,1260,360,at("2026-12-07T05:00")));check(RuleMath.scheduled(64,1260,360,at("2026-12-07T03:00")));check(!RuleMath.scheduled(0,1260,360,at("2026-12-07T22:00")));check(!RuleMath.scheduled(127,360,360,at("2026-12-07T06:00")));check(RuleMath.scheduled(1,540,600,at("2026-12-07T09:00")));check(!RuleMath.scheduled(1,540,600,at("2026-12-07T10:00")));check(!RuleMath.scheduled(1,540,600,at("2026-12-08T09:30")));
+ check(RuleMath.limit(1800000,30));check(!RuleMath.limit(1799999,30));check(!RuleMath.limit(0,0));check(RuleMath.limit(900000+900000,30));check(!RuleMath.limit(900000,30));check(RuleMath.instant(100,99));check(!RuleMath.instant(100,100));check(!RuleMath.instant(100,101));check(RuleMath.canEnd(0,null,null));check(RuleMath.canEnd(1,"test","test"));check(!RuleMath.canEnd(1,"wrong","test"));check(RuleMath.canEnd(2,"test","test"));check(!RuleMath.canEnd(2,null,"test"));check(!RuleMath.canEnd(2,"TEST","test"));System.out.println(n+"/"+n+" rule tests passed");}
 }

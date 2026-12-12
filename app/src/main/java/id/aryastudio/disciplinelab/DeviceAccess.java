@@ -45,6 +45,11 @@ final class DeviceAccess {
         }
         return result;
     }
+    static SortedMap<String,String> visibleApps(Context c) {
+        SortedMap<String,String> result = new TreeMap<>(); PackageManager pm=c.getPackageManager();
+        for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)) result.put(r.activityInfo.packageName,r.loadLabel(pm).toString());
+        return result;
+    }
     static String label(Context c, String p) {
         try { return c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(p, 0)).toString(); }
         catch (PackageManager.NameNotFoundException e) { return p; }
