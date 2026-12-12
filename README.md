@@ -1,41 +1,28 @@
-# Hunter Discipline Lab V2 — Lab 1
-Arya Studio | Standalone Android proof of concept
+# Hunter Discipline Lab V2.1 — Restriction Upgrade
 
-## Tujuan
-Menguji pemblokiran aplikasi milik pengguna sendiri dengan Usage Access + Display over other apps (overlay) pada Vivo Y29, tanpa Accessibility Service. Package ID `id.aryastudio.disciplinelab` terpisah; tidak ada integrasi atau perubahan data SYSTEM RPG. Android 8+; target/compile SDK 35. UI Inggris, native Java tanpa library eksternal. Tidak ada izin Internet, server, boot receiver, device admin, atau QUERY_ALL_PACKAGES.
+Standalone Android experiment; not a SYSTEM RPG update. Package `id.aryastudio.disciplinelab`, versionCode 2. Offline. No Accessibility Service, internet permission, or automatic restart. Keep Play Protect enabled.
 
-## Build APK (GitHub Actions)
-1. Buat **repository baru** (private disarankan). Jangan upload ke RPG-daily.
-2. Ekstrak ZIP, commit seluruh isi folder proyek ke root repository, termasuk `.github/workflows/build-apk.yml` (folder tersembunyi). Bisa melalui Git/Codex. Pastikan `app/`, `settings.gradle`, dan `.github/` berada di root.
-3. Buka tab Actions > Build Hunter Discipline Lab APK > Run workflow. Workflow juga berjalan saat push file yang relevan.
-4. Jika job sukses, unduh artifact `Hunter-Discipline-Lab-V2-debug`, ekstrak `app-debug.apk`. GitHub Actions memakai JDK 17, Gradle 8.11.1, AGP 8.9.2, SDK 35, menjalankan rule tests, assembleDebug, lintDebug dan verifikasi signature. APK debug untuk eksperimen, bukan distribusi publik. Tidak ada signing key produksi. Debug key CI bisa berbeda antar build, sehingga update berikutnya mungkin perlu uninstall **Lab saja**.
-5. Instal dengan Play Protect tetap aktif. Jika muncul peringatan atau blokir, jangan paksa; catat screenshot dan pesan persisnya. Jangan uninstall SYSTEM RPG.
+## Install / build
+- Existing Hunter-Discipline-Lab repository: upload the `app` and `tests` folders from the incremental ZIP to the repository root (replace changed files). Existing working workflow is sufficient. The full source ZIP also includes the corrected workflow (`packages: platform-tools`) for new repositories.
+- Commit changes. Run Actions > Build Hunter Discipline Lab APK, if not automatically triggered. Download APK artifact after a successful build. Artifact may retain its V2 label if existing workflow is reused; app version is 2.1.0-lab2.
+- GitHub-hosted debug builds may use different signing keys between runs. If Android refuses an update due to a signature conflict, uninstall only Hunter Discipline Lab (its selection/preferences will be lost), not SYSTEM RPG. Do not disable Play Protect.
 
-Alternatif lokal: buka folder di Android Studio dengan SDK 35, JDK 17, Gradle 8.11.1. Jalankan `gradle :app:assembleDebug :app:lintDebug` jika Gradle tersedia. ZIP ini tidak berisi Gradle wrapper binary atau APK.
+## Modes
+- Normal: confirm to stop without countdown.
+- Flex: one temporary access window, at most five minutes (never beyond session end); resume early if desired. Ordinary early exit requires 10 seconds of reflection.
+- Strict: ordinary early exit requires 60 seconds of reflection plus typing `I choose to end my focus session.` exactly. Countdown runs on elapsed realtime and is validated by the service, not just UI. No ordinary temporary access.
+- Emergency unlock remains immediate for every mode via activity, overlay and notification. Android settings and system controls remain accessible. A user can always stop the app or revoke permissions; this is a voluntary focus tool, not tamper-proof device management.
+- All mode and selection settings are fixed for the duration of the active session (including Normal). This is deliberate in this experiment; no editing live session targets yet.
 
-## Uji perangkat, sesuai urutan
-| ID | Langkah | Hasil yang diharapkan |
-|---|---|---|
-| T01 | Instal dan buka tanpa izin | Lab terbuka berdampingan dengan SYSTEM RPG; tidak ada monitoring |
-| T02 | Grant Usage Access, overlay, notification secara manual | Ketiganya Allowed; tidak meminta Accessibility |
-| T03 | Pilih satu aplikasi tidak penting, pilih 1 min, Start | Notification aktif dengan aksi Stop |
-| T04 | Tekan Home, buka aplikasi yang dipilih | Overlay muncul, nama aplikasi dan countdown tampil |
-| T05 | Tekan Home, buka aplikasi lain | Overlay hilang, aplikasi lain tetap bisa dipakai |
-| T06 | Buka aplikasi terpilih lagi, tunggu sesi habis | Overlay otomatis hilang |
-| T07 | Ulangi dan tekan Stop pada overlay/notification | Pemblokiran berakhir segera |
-| T08 | Ulangi, matikan layar 10 detik dan buka lagi | Overlay tidak tampil di layar terkunci; lanjut jika sesi belum habis |
-| T09 | Cabut izin atau force-stop Lab dari Settings | Overlay hilang; sesi tidak restart otomatis |
-| T10 | Ulangi 5 menit, periksa aplikasi yang diizinkan dan baterai | Catat delay, salah deteksi, service terbunuh, konsumsi baterai |
+## Test plan
+1. Open the app, allow usage access, overlay and notifications only if you trust the app. The readiness card explains missing permissions. No new sensitive permissions compared with V2.
+2. Pick one nonessential user-installed app; verify original icon, search and selection count, Save toast and selection after restart.
+3. Start a 1-minute Normal session. Open the selected app, return Home and reopen. Verify blocker shows, timer works, emergency unlock works and automatic end releases overlay. Verify a nonselected app and phone/settings still work.
+4. Start 5-minute Flex, test early exit countdown then cancel. Test one break (use a longer session for a full 5-minute break), early resume, and no second break.
+5. Start 5-minute Strict, request exit, verify wrong phrase and early confirmation do not work, then wait 60 seconds and enter exact phrase. Test notification Controls and emergency unlock separately.
+6. Compare 400 and 250 ms detection using the same app, and check battery usage on Android after comparable sessions. Polling slows to 1200 ms while screen is off/locked. Usage Access observes after launch; a brief flash remains possible. These are polling intervals, not guaranteed response times.
+7. Check English, Indonesian and Japanese main controls, picker, and overlay. Technical diagnostics and the confirmation sentence remain English in some cases; localization is not fully polished. Check small screen and large font.
+8. Confirm screen lock, app switch, expiration, permission revocation and service stop safely remove overlay. If blocked unexpectedly, use emergency unlock or Android app settings.
 
-Bila overlay menutup aplikasi tak terpilih, hentikan test dengan tombol Stop. Sistem navigasi tidak sengaja dikunci. Jangan uji menggunakan aplikasi penting, kesehatan, autentikasi, komunikasi darurat, atau pembayaran. Daftar hanya aplikasi launcher user-installed; aplikasi sistem, dialer, launcher, settings, dan Lab dikecualikan. Aplikasi penting lain jangan dipilih. Jika overlay gagal: screenshot, langkah, status diagnostic, Android version, dan output logcat (jika tersedia). Jangan matikan Play Protect.
-
-## Scope & batasan
-- Foreground service dimulai hanya dari UI dan tidak restart otomatis. Durasi 1/5/25 menit berbasis elapsedRealtime. Local selected-app list disimpan di SharedPreferences; data penggunaan tidak disimpan permanen atau dikirim.
-- Polling UsageEvents sekitar setiap 900 ms, bukan hard lock OS. Overlay dapat tertunda atau gagal pada OEM tertentu, multi-window, aktivitas tanpa event baru, layar terkunci, atau aplikasi yang menyembunyikan overlay. Pengguna bisa menghentikan kapan saja. Tidak menghalangi Settings/force stop/uninstall. Tidak meminta unrestricted battery, DND, atau izin ekstra pada tahap ini.
-- Fase berikutnya **belum dibuat**: mode Normal/Strict, jadwal, daily limits, Gold passes, Focus Dungeon integration. Tambahkan hanya setelah build, instalasi, uji perangkat dan persetujuan.
-- Kebijakan Play Protect/Play Store, keandalan Vivo dan konsumsi baterai belum terverifikasi. FGS specialUse perlu evaluasi kebijakan sebelum distribusi melalui Play Store.
-
-## Status verifikasi
-13/13 test Java murni untuk logika aturan lulus. XML/YAML dapat diparse. Build Android, lint, signature, instalasi dan uji overlay belum dijalankan di lingkungan authoring karena Android SDK/Gradle tidak tersedia dan jaringan download tidak tersedia. Workflow disiapkan, belum dijalankan.
-
-Referensi: https://developer.android.com/reference/android/app/usage/UsageStatsManager ; https://developer.android.com/reference/android/Manifest.permission ; https://developer.android.com/about/versions/14/changes/fgs-types-required ; https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start
+## Verification
+`bash tests/run.sh` — 30/30 pure Java rule checks (mode, duration, exit eligibility, temporary access, safe target logic). Android SDK is not available locally; APK build, Android lint, UI layout, overlay behavior, latency and battery consumption are not yet verified on device. No claim that Play Protect will accept every build. Existing V2 behavior was reported working on Vivo Y29; V2.1 still needs testing.

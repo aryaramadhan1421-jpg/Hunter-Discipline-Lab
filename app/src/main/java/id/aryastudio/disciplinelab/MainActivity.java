@@ -1,73 +1,74 @@
 package id.aryastudio.disciplinelab;
 
 import android.Manifest;
-import android.app.Activity;
-import android.content.Intent;
-import android.content.SharedPreferences;
+import android.app.*;
+import android.content.*;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
-import android.view.View;
+import android.text.*;
+import android.view.*;
 import android.widget.*;
 import java.util.*;
 
 public final class MainActivity extends Activity {
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Set<String> selected = new HashSet<>();
+    private final Handler handler=new Handler(Looper.getMainLooper());
+    private final Set<String> selected=new HashSet<>();
     private SharedPreferences prefs;
-    private Button usage, overlay, notifications, start, stop, choose;
-    private TextView status, selection;
-    private RadioGroup duration;
-    private int minutes=1;
-    private final Runnable refresh = new Runnable() { public void run(){ update(); handler.postDelayed(this,500); } };
-    @Override public void onCreate(Bundle b) {
-        super.onCreate(b); prefs=getSharedPreferences("lab",MODE_PRIVATE); selected.addAll(prefs.getStringSet("selected",Collections.emptySet()));
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(Ui.BG);
-        LinearLayout root=Ui.column(this); int p=Ui.dp(this,20);root.setPadding(p,p,p,p+Ui.dp(this,20));scroll.addView(root);setContentView(scroll);
-        if(Build.VERSION.SDK_INT>=35) root.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets bars=i.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(p,p+bars.top,p,p+bars.bottom);return i;});
-        Ui.add(root,Ui.text(this,"ARYA STUDIO / EXPERIMENT 02",12,Ui.CYAN,true),0);
-        Ui.add(root,Ui.text(this,"Hunter Discipline Lab",27,Ui.TEXT,true),8);
-        Ui.add(root,Ui.text(this,"Distraction Seal • Native Android experiment\nStandalone • Local only • No Accessibility Service",14,Ui.MUTED,false),6);
-        LinearLayout perm=Ui.panel(this);Ui.add(root,perm,20);
-        Ui.add(perm,Ui.text(this,"01  Permissions",19,Ui.TEXT,true),0);
-        Ui.add(perm,Ui.text(this,"Grant access yourself. Usage access detects the active app; overlay shows the seal; notifications expose the stop action.",14,Ui.MUTED,false),8);
-        usage=Ui.button(this,"Usage access",Ui.BG,Ui.CYAN);Ui.add(perm,usage,12);usage.setOnClickListener(v->openSettings(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
-        overlay=Ui.button(this,"Display over other apps",Ui.BG,Ui.CYAN);Ui.add(perm,overlay,8);overlay.setOnClickListener(v->openSettings(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))));
-        notifications=Ui.button(this,"Notifications",Ui.BG,Ui.CYAN);Ui.add(perm,notifications,8);notifications.setOnClickListener(v->{if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},9);else openSettings(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));});
-        LinearLayout apps=Ui.panel(this);Ui.add(root,apps,14);Ui.add(apps,Ui.text(this,"02  Select distractions",19,Ui.TEXT,true),0);selection=Ui.text(this,"",14,Ui.MUTED,false);Ui.add(apps,selection,8);
-        choose=Ui.button(this,"Choose installed apps",Ui.BG,Ui.CYAN);Ui.add(apps,choose,10);choose.setOnClickListener(v->pick());
-        Ui.add(apps,Ui.text(this,"Only user-installed launcher apps are listed. System apps, phone, home and this lab are protected.",13,Ui.MUTED,false),8);
-        LinearLayout session=Ui.panel(this);Ui.add(root,session,14);Ui.add(session,Ui.text(this,"03  Run a seal test",19,Ui.TEXT,true),0);
-        duration=new RadioGroup(this);duration.setOrientation(RadioGroup.HORIZONTAL);
-        for(int m:new int[]{1,5,25}){RadioButton b1=new RadioButton(this);b1.setId(View.generateViewId());b1.setText(m+" min");b1.setTextColor(Ui.TEXT);b1.setTextSize(15);duration.addView(b1,new RadioGroup.LayoutParams(0,-2,1));if(m==1)b1.setChecked(true);b1.setOnClickListener(v->minutes=m);}
-        Ui.add(session,duration,8);start=Ui.button(this,"Start seal test",Ui.CYAN,Ui.BG);Ui.add(session,start,10);start.setOnClickListener(v->startTest());
-        stop=Ui.button(this,"Stop / emergency unlock",Ui.BG,Ui.RED);Ui.add(session,stop,8);stop.setOnClickListener(v->{stopService(new Intent(this,SealService.class));update();});
-        status=Ui.text(this,"",14,Ui.TEXT,false);Ui.add(session,status,12);
-        Ui.add(root,Ui.text(this,"After starting, go home and open a selected app. Keep Play Protect enabled. Stop is always available from the notification or overlay. No reboot persistence.",14,Ui.MUTED,false),14);
-        update();
+    private Set<String> shownSelection=null;
+    private Button usage,overlay,notifications,start,choose,normalExit,emergency,breakButton,confirm,cancel;
+    private TextView status,selection,reason,readiness,activeTitle,activeClock,exitCountdown;
+    private LinearLayout setup,session,exitPanel;
+    private RadioGroup modes;
+    private EditText duration,phrase;
+    private Spinner speed,language;
+    private SessionRules.Mode mode=SessionRules.Mode.NORMAL;
+    private final Runnable refresh=new Runnable(){public void run(){update();handler.postDelayed(this,400);}};
+    private String tr(String en,String id,String ja){return Lang.t(this,en,id,ja);}
+    private void heading(LinearLayout p,String s){Ui.add(p,Ui.text(this,s,19,Ui.TEXT,true),0);}
+    private Button button(LinearLayout p,String s,int bg,int fg,Runnable action){Button b=Ui.button(this,s,bg,fg);Ui.add(p,b,9);b.setOnClickListener(v->action.run());return b;}
+    private TextView label(LinearLayout p,String s,int size,int color,boolean bold,int top){TextView t=Ui.text(this,s,size,color,bold);Ui.add(p,t,top);return t;}
+    @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("lab",MODE_PRIVATE);selected.addAll(prefs.getStringSet("selected",Collections.emptySet()));selected.retainAll(DeviceAccess.candidates(this).keySet());
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(Ui.BG);LinearLayout root=Ui.column(this);int p=Ui.dp(this,18);root.setPadding(p,p,p,p+Ui.dp(this,24));scroll.addView(root);setContentView(scroll);
+        if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets bars=i.getInsets(WindowInsets.Type.systemBars());v.setPadding(p,p+bars.top,p,p+bars.bottom);return i;});
+        label(root,"ARYA STUDIO  /  LAB V2.1",12,Ui.CYAN,true,0);label(root,"Hunter Discipline",28,Ui.TEXT,true,6);label(root,tr("Master your distractions.","Kendalikan distraksimu.","集中を守ろう。"),15,Ui.MUTED,false,4);
+        language=new Spinner(this);String[] langs={"English","Indonesia","日本語"};language.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,langs));String old=Lang.code(this);language.setSelection(old.equals("id")?1:old.equals("ja")?2:0);Ui.add(root,language,10);language.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(AdapterView<?> p){}public void onItemSelected(AdapterView<?> p,View v,int pos,long id){String next=new String[]{"en","id","ja"}[pos];if(!next.equals(Lang.code(MainActivity.this))&&!SealService.active){prefs.edit().putString("language",next).apply();recreate();}}});
+        setup=Ui.column(this);Ui.add(root,setup,12);
+        LinearLayout perm=Ui.panel(this);Ui.add(setup,perm,0);heading(perm,tr("01  Protection readiness","01  Kesiapan perlindungan","01  許可の状態"));readiness=label(perm,"",14,Ui.CYAN,true,6);
+        usage=button(perm,"",Ui.BG,Ui.CYAN,()->openSettings(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
+        overlay=button(perm,"",Ui.BG,Ui.CYAN,()->openSettings(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))));
+        notifications=button(perm,"",Ui.BG,Ui.CYAN,()->{if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},9);else openSettings(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));});
+        label(perm,tr("Permissions are requested only for the Lab. Keep Play Protect enabled.","Izin hanya untuk Lab. Biarkan Play Protect aktif.","Lab の許可のみです。Play Protect は有効にしてください。"),13,Ui.MUTED,false,9);
+        LinearLayout modePanel=Ui.panel(this);Ui.add(setup,modePanel,12);heading(modePanel,tr("02  Restriction mode","02  Mode pembatasan","02  制限モード"));modes=new RadioGroup(this);modes.setOrientation(RadioGroup.VERTICAL);Ui.add(modePanel,modes,8);
+        String[] desc={tr("Normal — immediate exit","Normal — keluar langsung","Normal — すぐ終了"),tr("Flex — one 5-minute break; 10-second exit delay","Flex — sekali jeda 5 menit; tunggu 10 detik","Flex — 5分休憩1回、終了まで10秒"),tr("Strict — 60-second reflection + typed confirmation","Strict — refleksi 60 detik + ketik konfirmasi","Strict — 60秒待機と入力確認")};
+        SessionRules.Mode[] all=SessionRules.Mode.values();mode=SessionRules.Mode.parse(prefs.getString("mode","NORMAL"));for(int i=0;i<all.length;i++){final SessionRules.Mode m=all[i];RadioButton radio=new RadioButton(this);radio.setId(View.generateViewId());radio.setText(desc[i]);radio.setTextColor(Ui.TEXT);radio.setTextSize(15);radio.setMinHeight(Ui.dp(this,54));modes.addView(radio);if(mode==m)radio.setChecked(true);radio.setOnClickListener(v->{mode=m;prefs.edit().putString("mode",m.name()).apply();});}
+        LinearLayout apps=Ui.panel(this);Ui.add(setup,apps,12);heading(apps,tr("03  Restricted apps","03  Aplikasi dibatasi","03  制限するアプリ"));selection=label(apps,"",14,Ui.MUTED,false,7);choose=button(apps,tr("Choose apps","Pilih aplikasi","アプリを選択"),Ui.BG,Ui.CYAN,this::pick);label(apps,tr("System, phone, launcher and Lab apps are excluded.","Aplikasi sistem, telepon, launcher dan Lab dikecualikan.","システム、電話、ホーム、Lab は対象外です。"),13,Ui.MUTED,false,8);
+        LinearLayout config=Ui.panel(this);Ui.add(setup,config,12);heading(config,tr("04  Focus duration","04  Durasi fokus","04  集中時間"));LinearLayout preset=new LinearLayout(this);preset.setOrientation(LinearLayout.HORIZONTAL);Ui.add(config,preset,8);duration=new EditText(this);duration.setSingleLine();duration.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);duration.setTextColor(Ui.TEXT);duration.setHintTextColor(Ui.MUTED);duration.setHint(tr("Minutes (1–180)","Menit (1–180)","分 (1–180)"));duration.setText(prefs.getString("minutes","1"));for(int m:new int[]{1,25,60,90}){Button b1=Ui.button(this,""+m,Ui.BG,Ui.CYAN);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(2,0,2,0);preset.addView(b1,lp);b1.setOnClickListener(v->duration.setText(""+m));}Ui.add(config,duration,5);
+        label(config,tr("Detection speed (experimental)","Kecepatan deteksi (eksperimen)","検出速度（試験中）"),14,Ui.MUTED,true,10);speed=new Spinner(this);speed.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{tr("Balanced · 400 ms","Seimbang · 400 ms","標準 · 400 ms"),tr("Fast · 250 ms","Cepat · 250 ms","高速 · 250 ms")}));Ui.add(config,speed,4);speed.setSelection(prefs.getInt("interval",400)==250?1:0);
+        start=button(setup,tr("Activate restriction","Aktifkan pembatasan","制限を開始"),Ui.CYAN,Ui.BG,this::startTest);reason=label(setup,"",14,Ui.MUTED,false,7);
+        session=Ui.panel(this);Ui.add(root,session,12);activeTitle=label(session,"",20,Ui.TEXT,true,0);activeTitle.setGravity(Gravity.CENTER);activeClock=label(session,"",42,Ui.CYAN,true,10);activeClock.setGravity(Gravity.CENTER);
+        breakButton=button(session,"",Ui.BG,Ui.CYAN,()->command(SealService.temporaryUntil>SystemClock.elapsedRealtime()?SealService.RESUME:SealService.BREAK,null));normalExit=button(session,"",Ui.BG,Ui.CYAN,()->{if(SealService.mode==SessionRules.Mode.NORMAL){new AlertDialog.Builder(this).setMessage(tr("End this session?","Akhiri sesi?","終了しますか？")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{command(SealService.REQUEST,null);command(SealService.CONFIRM,null);}).show();}else command(SealService.REQUEST,null);});
+        exitPanel=Ui.panel(this);Ui.add(session,exitPanel,12);heading(exitPanel,"Exit Protocol");exitCountdown=label(exitPanel,"",15,Ui.CYAN,true,8);label(exitPanel,tr("Strict confirmation phrase:","Kalimat konfirmasi Strict:","Strict の確認文："),14,Ui.MUTED,false,8);TextView phraseLabel=label(exitPanel,SessionRules.PHRASE,15,Ui.TEXT,false,4);phraseLabel.setTextIsSelectable(false);phrase=new EditText(this);phrase.setTextColor(Ui.TEXT);phrase.setHintTextColor(Ui.MUTED);phrase.setHint(tr("Type the sentence","Ketik kalimat","文を入力"));Ui.add(exitPanel,phrase,7);confirm=button(exitPanel,tr("Confirm exit","Konfirmasi keluar","終了を確認"),Ui.CYAN,Ui.BG,()->command(SealService.CONFIRM,phrase.getText().toString()));cancel=button(exitPanel,tr("Continue focusing","Lanjut fokus","集中を続ける"),Ui.BG,Ui.TEXT,()->{command(SealService.CANCEL,null);phrase.setText("");});
+        emergency=button(session,tr("Emergency unlock","Buka darurat","緊急解除"),Ui.BG,Ui.RED,()->stopService(new Intent(this,SealService.class)));status=label(root,"",13,Ui.MUTED,false,12);update();
     }
-    private void openSettings(Intent i){try{startActivity(i);}catch(RuntimeException e){Toast.makeText(this,"Settings unavailable on this phone",Toast.LENGTH_LONG).show();}}
-    private boolean hasNotifications(){return (Build.VERSION.SDK_INT<33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED) && getSystemService(android.app.NotificationManager.class).areNotificationsEnabled();}
-    private void pick(){
-        SortedMap<String,String> map=DeviceAccess.candidates(this);if(map.isEmpty()){Toast.makeText(this,"No eligible user-installed apps",Toast.LENGTH_LONG).show();return;}
-        List<String> keys=new ArrayList<>(map.keySet());keys.sort(Comparator.comparing(map::get,String.CASE_INSENSITIVE_ORDER));
-        String[] labels=new String[keys.size()];boolean[] checks=new boolean[keys.size()];Set<String> draft=new HashSet<>(selected);
-        for(int i=0;i<keys.size();i++){labels[i]=map.get(keys.get(i))+"\n"+keys.get(i);checks[i]=draft.contains(keys.get(i));}
-        new android.app.AlertDialog.Builder(this).setTitle("Seal these apps").setMultiChoiceItems(labels,checks,(d,i,on)->{if(on)draft.add(keys.get(i));else draft.remove(keys.get(i));}).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{selected.clear();selected.addAll(draft);selected.retainAll(map.keySet());prefs.edit().putStringSet("selected",new HashSet<>(selected)).apply();update();}).show();
+    private void openSettings(Intent i){try{startActivity(i);}catch(RuntimeException e){Toast.makeText(this,tr("Settings unavailable","Pengaturan tidak tersedia","設定を開けません"),Toast.LENGTH_LONG).show();}}
+    private boolean hasNotifications(){return (Build.VERSION.SDK_INT<33||checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)&&getSystemService(NotificationManager.class).areNotificationsEnabled();}
+    private void pick(){SortedMap<String,String> map=DeviceAccess.candidates(this);if(map.isEmpty()){Toast.makeText(this,tr("No eligible apps","Tidak ada aplikasi yang memenuhi syarat","対象アプリがありません"),Toast.LENGTH_LONG).show();return;}
+        List<String> keys=new ArrayList<>(map.keySet());keys.sort(Comparator.comparing(map::get,String.CASE_INSENSITIVE_ORDER));Set<String> draft=new HashSet<>(selected);Map<String,Drawable> icons=new HashMap<>();for(String k:keys){try{icons.put(k,getPackageManager().getApplicationIcon(k));}catch(PackageManager.NameNotFoundException ignored){}}
+        LinearLayout panel=Ui.column(this);int pad=Ui.dp(this,16);panel.setPadding(pad,0,pad,0);EditText search=new EditText(this);search.setSingleLine();search.setHint(tr("Search apps","Cari aplikasi","アプリを検索"));Ui.add(panel,search,0);TextView count=label(panel,"",14,Ui.CYAN,true,5);ListView list=new ListView(this);panel.addView(list,new LinearLayout.LayoutParams(-1,Ui.dp(this,300)));List<String> visible=new ArrayList<>(keys);
+        BaseAdapter adapter=new BaseAdapter(){public int getCount(){return visible.size();}public Object getItem(int i){return visible.get(i);}public long getItemId(int i){return i;}public View getView(int i,View old,android.view.ViewGroup parent){String k=visible.get(i);LinearLayout row=new LinearLayout(MainActivity.this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,Ui.dp(MainActivity.this,8),0,Ui.dp(MainActivity.this,8));ImageView icon=new ImageView(MainActivity.this);icon.setImageDrawable(icons.get(k));row.addView(icon,new LinearLayout.LayoutParams(Ui.dp(MainActivity.this,40),Ui.dp(MainActivity.this,40)));CheckBox cb=new CheckBox(MainActivity.this);cb.setText(map.get(k));cb.setTextSize(15);cb.setChecked(draft.contains(k));row.addView(cb,new LinearLayout.LayoutParams(0,-2,1));cb.setOnCheckedChangeListener((v,on)->{if(on)draft.add(k);else draft.remove(k);count.setText(draft.size()+" "+tr("selected","dipilih","選択済み"));});icon.setOnClickListener(v->cb.setChecked(!cb.isChecked()));return row;}};
+        list.setAdapter(adapter);count.setText(draft.size()+" "+tr("selected","dipilih","選択済み"));search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int c){visible.clear();String q=s.toString().toLowerCase(Locale.ROOT);for(String k:keys)if(map.get(k).toLowerCase(Locale.ROOT).contains(q))visible.add(k);adapter.notifyDataSetChanged();}public void afterTextChanged(Editable e){}});
+        new AlertDialog.Builder(this).setTitle(tr("Choose apps to seal","Pilih aplikasi untuk dibatasi","制限アプリを選択")).setView(panel).setNegativeButton(android.R.string.cancel,null).setPositiveButton(tr("Save selection","Simpan pilihan","保存"),(d,w)->{selected.clear();selected.addAll(draft);prefs.edit().putStringSet("selected",new HashSet<>(selected)).apply();update();Toast.makeText(this,tr("Selection saved","Pilihan tersimpan","保存しました")+" • "+selected.size(),Toast.LENGTH_SHORT).show();}).show();
     }
-    private void startTest(){
-        if(SealService.active || !DeviceAccess.usage(this)||!DeviceAccess.overlay(this)||!hasNotifications())return;
-        selected.retainAll(DeviceAccess.candidates(this).keySet());if(selected.isEmpty()){update();return;}
-        Intent i=new Intent(this,SealService.class).putExtra("minutes",minutes).putStringArrayListExtra("apps",new ArrayList<>(selected));
-        try{startForegroundService(i);status.setText("Starting…");}catch(RuntimeException e){status.setText("Start failed: "+e.getClass().getSimpleName());}
-    }
-    private void update(){if(status==null)return;boolean u=DeviceAccess.usage(this),o=DeviceAccess.overlay(this),n=hasNotifications(),a=SealService.active;
-        usage.setText("Usage access  •  "+(u?"Allowed":"Grant"));overlay.setText("Display over apps  •  "+(o?"Allowed":"Grant"));notifications.setText("Notifications  •  "+(n?"Allowed":"Grant"));
-        ArrayList<String> names=new ArrayList<>();for(String s:selected)names.add(DeviceAccess.label(this,s));Collections.sort(names);selection.setText(names.isEmpty()?"No applications selected":String.join(", ",names));
-        start.setEnabled(!a&&u&&o&&n&&!selected.isEmpty());choose.setEnabled(!a);stop.setEnabled(a);for(int j=0;j<duration.getChildCount();j++)duration.getChildAt(j).setEnabled(!a);
-        start.setAlpha(start.isEnabled()?1f:.45f);stop.setAlpha(a?1f:.55f);
-        status.setText((a?"ACTIVE  •  "+SealService.timeLabel()+" remaining":"IDLE")+"\n"+SealService.diagnostic+"\nBlocked encounters: "+SealService.encounters);
+    private void command(String action,String value){if(!SealService.active)return;startService(new Intent(this,SealService.class).setAction(action).putExtra("phrase",value));}
+    private int minutes(){try{return Integer.parseInt(duration.getText().toString());}catch(NumberFormatException e){return 0;}}
+    private void startTest(){int m=minutes();if(SealService.active||!DeviceAccess.usage(this)||!DeviceAccess.overlay(this)||!hasNotifications()||m<1||m>180)return;selected.retainAll(DeviceAccess.candidates(this).keySet());if(selected.isEmpty()){update();return;}int interval=speed.getSelectedItemPosition()==1?250:400;prefs.edit().putString("minutes",""+m).putInt("interval",interval).apply();Intent i=new Intent(this,SealService.class).putExtra("minutes",m).putExtra("mode",mode.name()).putExtra("interval",interval).putStringArrayListExtra("apps",new ArrayList<>(selected));try{startForegroundService(i);}catch(RuntimeException e){Toast.makeText(this,"Start failed: "+e.getClass().getSimpleName(),Toast.LENGTH_LONG).show();}}
+    private void update(){if(status==null)return;boolean u=DeviceAccess.usage(this),o=DeviceAccess.overlay(this),n=hasNotifications(),a=SealService.active;setup.setVisibility(a?View.GONE:View.VISIBLE);session.setVisibility(a?View.VISIBLE:View.GONE);language.setEnabled(!a);String yes=" ✓ "+tr("Allowed","Diizinkan","許可済み"),no=" • "+tr("Grant","Izinkan","許可");usage.setText(tr("Usage access","Akses penggunaan","使用状況へのアクセス")+(u?yes:no));overlay.setText(tr("Display over apps","Tampil di atas aplikasi","他のアプリの上に表示")+(o?yes:no));notifications.setText(tr("Notifications","Notifikasi","通知")+(n?yes:no));readiness.setText(((u?1:0)+(o?1:0)+(n?1:0))+"/3 "+tr("permissions granted","izin diberikan","許可済み"));
+        if(!selected.equals(shownSelection)){shownSelection=new HashSet<>(selected);ArrayList<String> names=new ArrayList<>();for(String s:selected)names.add(DeviceAccess.label(this,s));Collections.sort(names);selection.setText(selected.size()+" "+tr("apps selected","aplikasi dipilih","アプリ選択済み")+(names.isEmpty()?"":"\n"+String.join(", ",names)));}ArrayList<String> missing=new ArrayList<>();if(!u)missing.add(tr("Usage access","Akses penggunaan","使用状況"));if(!o)missing.add(tr("Overlay","Overlay","重ねて表示"));if(!n)missing.add(tr("Notifications","Notifikasi","通知"));if(selected.isEmpty())missing.add(tr("select apps","pilih aplikasi","アプリ選択"));if(minutes()<1||minutes()>180)missing.add(tr("duration 1–180 min","durasi 1–180 menit","1–180分"));start.setEnabled(!a&&missing.isEmpty());start.setAlpha(start.isEnabled()?1f:.5f);reason.setText(missing.isEmpty()?tr("Ready to start","Siap dimulai","開始できます"):tr("Required: ","Diperlukan: ","必要：")+String.join(", ",missing));
+        long now=SystemClock.elapsedRealtime();if(a){boolean temp=SealService.temporaryUntil>now;activeTitle.setText(SealService.mode.name()+" • "+(temp?tr("Temporary access","Akses sementara","一時アクセス"):tr("Restriction active","Pembatasan aktif","制限中")));long remain=(SessionRules.remaining(temp?SealService.temporaryUntil:SealService.deadline,now)+999)/1000;activeClock.setText(String.format(Locale.US,"%02d:%02d",remain/60,remain%60));breakButton.setVisibility(SealService.mode==SessionRules.Mode.FLEX&&(temp||!SealService.breakUsed)?View.VISIBLE:View.GONE);breakButton.setText(temp?tr("Resume restriction","Lanjutkan pembatasan","制限を再開"):tr("One 5-minute break","Satu jeda 5 menit","5分休憩（1回）"));normalExit.setText(SealService.mode==SessionRules.Mode.NORMAL?tr("Stop session","Hentikan sesi","終了"):tr("Request early exit","Minta keluar lebih awal","早期終了を申請"));boolean exiting=SealService.exitRequested>=0;exitPanel.setVisibility(exiting?View.VISIBLE:View.GONE);normalExit.setEnabled(!exiting);if(exiting){long left=Math.max(0,SessionRules.exitDelay(SealService.mode)-(now-SealService.exitRequested));exitCountdown.setText(tr("Reflection: ","Refleksi: ","待機：")+((left+999)/1000)+" s");boolean strict=SealService.mode==SessionRules.Mode.STRICT;for(int j=2;j<=4;j++)exitPanel.getChildAt(j).setVisibility(strict?View.VISIBLE:View.GONE);confirm.setEnabled(SessionRules.canExit(SealService.mode,SealService.exitRequested,now,phrase.getText().toString()));}else if(phrase.length()>0)phrase.setText("");}
+        status.setText((a?tr("Active","Aktif","作動中"):tr("Idle","Siaga","待機中"))+" • "+tr("Blocked encounters","Pemblokiran","制限回数")+": "+SealService.encounters+"\n"+SealService.diagnostic);
     }
     @Override protected void onResume(){super.onResume();handler.removeCallbacks(refresh);handler.post(refresh);}
     @Override protected void onPause(){handler.removeCallbacks(refresh);super.onPause();}

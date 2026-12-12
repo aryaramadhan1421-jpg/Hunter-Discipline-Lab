@@ -18,6 +18,23 @@ public class RulesTest {
         try{SessionRules.durationMs(0);throw new AssertionError();}catch(IllegalArgumentException expected){count++;}
         check(SessionRules.remaining(100,120)==0);
         check(SessionRules.remaining(100,25)==75);
+        check(SessionRules.durationMs(180)==10800000);
+        try{SessionRules.durationMs(181);throw new AssertionError();}catch(IllegalArgumentException expected){count++;}
+        check(SessionRules.Mode.parse("STRICT")==SessionRules.Mode.STRICT);
+        check(SessionRules.Mode.parse(null)==SessionRules.Mode.NORMAL);
+        check(SessionRules.canExit(SessionRules.Mode.NORMAL,100,100,null));
+        check(!SessionRules.canExit(SessionRules.Mode.FLEX,100,10099,null));
+        check(SessionRules.canExit(SessionRules.Mode.FLEX,100,10100,null));
+        check(!SessionRules.canExit(SessionRules.Mode.STRICT,100,60099,SessionRules.PHRASE));
+        check(!SessionRules.canExit(SessionRules.Mode.STRICT,100,60100,"wrong"));
+        check(SessionRules.canExit(SessionRules.Mode.STRICT,100,60100,SessionRules.PHRASE));
+        check(!SessionRules.canExit(SessionRules.Mode.STRICT,-1,90000,SessionRules.PHRASE));
+        check(SessionRules.breakUntil(SessionRules.Mode.FLEX,false,100,999999)==300100);
+        check(SessionRules.breakUntil(SessionRules.Mode.FLEX,false,100,200)==200);
+        check(SessionRules.breakUntil(SessionRules.Mode.FLEX,true,100,999999)==0);
+        check(SessionRules.breakUntil(SessionRules.Mode.STRICT,false,100,999999)==0);
+        check(SessionRules.breakUntil(SessionRules.Mode.NORMAL,false,100,999999)==0);
+        check(SessionRules.breakUntil(SessionRules.Mode.FLEX,false,100,100)==0);
         System.out.println(count+"/"+count+" core rule tests passed");
     }
 }
