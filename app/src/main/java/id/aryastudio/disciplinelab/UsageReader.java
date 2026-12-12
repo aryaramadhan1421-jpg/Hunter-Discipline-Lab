@@ -81,7 +81,7 @@ final class UsageReader {
         for(int i=0;i<days;i++){
             int src=scan-days+i;out.coverage[i]=live.coverage[src];
             String cached=consent&&i<days-1&&out.coverage[i]<2?history.getString("d_"+now.minusDays(days-1-i),null):null;
-            if(cached!=null)try{JSONObject d=new JSONObject(cached);out.coverage[i]=2;Iterator<String> keys=d.keys();while(keys.hasNext()){String pkg=keys.next();if(include.contains(pkg))copyDay(out,pkg,i,d.optLong(pkg),days);}continue;}catch(JSONException ignored){}
+            if(cached!=null)try{JSONObject d=new JSONObject(cached);out.coverage[i]=2;Iterator<String> keys=d.keys();while(keys.hasNext()){String pkg=keys.next();copyDay(out,pkg,i,d.optLong(pkg),days);}continue;}catch(JSONException ignored){}
             for(String pkg:live.daily.keySet())copyDay(out,pkg,i,live.daily.get(pkg)[src],days);
         }
         for(String pkg:out.ms.keySet())out.hourly.put(pkg,live.hourly.getOrDefault(pkg,new long[24]));

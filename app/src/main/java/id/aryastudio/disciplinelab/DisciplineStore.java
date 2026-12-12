@@ -3,6 +3,7 @@ import android.content.*;import org.json.*;import java.time.*;import java.util.*
 final class DisciplineStore {
  static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("discipline_v3",0);}
  static JSONArray rules(Context c){try{JSONArray a=new JSONArray(prefs(c).getString("rules","[]"));for(int i=0;i<a.length();i++){JSONObject r=a.optJSONObject(i);if(r!=null&&r.optInt("mode")==1)put(r,"mode",2);}return a;}catch(JSONException e){return new JSONArray();}}
+ static void prune(Context c){JSONArray a=rules(c),next=new JSONArray();long now=System.currentTimeMillis();for(int i=0;i<a.length();i++){JSONObject r=a.optJSONObject(i);if(r!=null&&(r.optInt("type")!=2||enabled(r,now)))next.put(r);}if(next.length()!=a.length())save(c,next);}
  static void save(Context c,JSONArray a){prefs(c).edit().putString("rules",a.toString()).apply();}
  static JSONObject find(JSONArray a,String id){for(int i=0;i<a.length();i++){JSONObject r=a.optJSONObject(i);if(r!=null&&id.equals(r.optString("id")))return r;}return null;}
  static void put(JSONObject r,String k,Object v){try{r.put(k,v);}catch(JSONException ignored){}}

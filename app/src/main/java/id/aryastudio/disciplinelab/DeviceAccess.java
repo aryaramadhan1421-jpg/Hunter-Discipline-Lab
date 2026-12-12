@@ -40,11 +40,13 @@ final class DeviceAccess {
         Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
             ApplicationInfo a = r.activityInfo.applicationInfo;
-            if (safe.contains(a.packageName) || (a.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) continue;
+            if (safe.contains(a.packageName) || authApp(a.packageName,r.loadLabel(pm).toString()) || (a.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) continue;
             result.put(a.packageName, r.loadLabel(pm).toString());
         }
         return result;
     }
+    // Conservative heuristics: never claim every authentication app is identified.
+    static boolean authApp(String pkg,String label){String p=pkg.toLowerCase(Locale.ROOT),n=label.toLowerCase(Locale.ROOT);return p.contains("authenticator")||p.equals("com.azure.authenticator")||p.equals("com.authy.authy")||p.equals("com.beemdevelopment.aegis")||p.equals("com.duosecurity.duomobile")||p.equals("org.fedorahosted.freeotp")||n.contains("authenticator")||n.contains("authentification");}
     static SortedMap<String,String> visibleApps(Context c) {
         SortedMap<String,String> result = new TreeMap<>(); PackageManager pm=c.getPackageManager();
         for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)) result.put(r.activityInfo.packageName,r.loadLabel(pm).toString());
