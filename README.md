@@ -1,3 +1,24 @@
+# Hunter Discipline V3.2.1 — UX & Safe Area Polish
+Standalone Android source candidate, versionCode 6, same application ID as V3.2. SYSTEM RPG untouched.
+
+## Build
+Use existing Hunter-Discipline-Lab repository and GitHub Actions workflow included here; preserve its working signing configuration. Run `gradle :app:assembleDebug :app:lintDebug` with JDK 17, Android SDK 35 and Gradle 8.11.1. Download artifact after successful build. Updating existing installation requires same signing key. No APK compiled in the current environment (Android SDK/Gradle unavailable; download host could not be resolved).
+
+## Changes
+- Grouped permissions/preferences/privacy settings. Standalone retains notification permission, language, theme, sound and analytics enable setting; integrated host should supply global settings instead. Manage Categories lives in Digital Awareness, not Settings.
+- No sticky period filter. Usage Breakdown and Usage Activity share the selected period, with cached data and scroll/section restoration; app and category details have their own period controls. Daily goal and daily limits always use today's data.
+- Stable category colors/icons, expandable members from chart/legend, category detail chart, grouped category management with move-app selection. Categories use local package/category heuristics and user overrides. App picker continues to exclude protected apps; category manager includes visible launcher apps.
+- Generic eight-step Android permission guide including overlay and revocation, no device brand. Standalone introduction shows four features and appears once; no permissions requested until needed.
+- Activity uses a native FrameLayout content host with system bar/cutout/IME insets on Android 30+ and fitsSystemWindows fallback. Actual navigation bar, gesture and keyboard behavior still needs device testing.
+- Existing automatic 30-day local history retention and no background analytics polling; stats remain foreground estimates, not Digital Wellbeing system screen time. No new permissions/libraries. Existing overlay, two restriction levels and SFX retained.
+
+## Verification
+`bash tests/run.sh`: 31/31 rule tests, 10/10 timeline tests. `python tests/ui_smoke.py`: Chromium 360px simulated bridge flow including synchronized period buttons and nonzero scroll after switching from activity chart, category details, category management, app details, existing restriction creation/end/disable; no JS errors. Native Android compilation, permission screen, safe area, battery and accuracy not verified. Localization is partial.
+
+## Integration checklist (not performed)
+Use a single card matching existing Dungeon Gateway below Shadow Conquest, no stats query or summary before entry. Host navigation/insets/theme/language/SFX and global notifications should be reused, no duplicate settings or standalone intro; add brief optional tutorial callout without opening the module. Adapt JS bridge and Android service registration to host application ID, avoid duplicate insets and monitoring, check permission opt-in and migration (permissions are package-specific). Web cannot use the native Android usage/overlay functions. Verify actual R359 or newer host source and device behavior before merging.
+
+## Prior V3.2 notes
 # Hunter Discipline V3.2 — Intuitive Experience Update
 Standalone Android test candidate, based on V3.1. Same application ID `id.aryastudio.hunterdiscipline`, versionCode 5. SYSTEM RPG source is unchanged. Keep Play Protect enabled; do not run both versions' restriction services at once.
 
