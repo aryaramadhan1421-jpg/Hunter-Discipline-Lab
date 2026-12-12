@@ -1,6 +1,11 @@
-# Hunter Discipline V3.3 RC1 — Final Optimization candidate
+# Hunter Discipline V3.3 RC2 — Smart Permission Setup candidate
 
-Standalone source candidate based on V3.2.1. Application ID `id.aryastudio.hunterdiscipline`, versionCode 7. No new features, libraries or manifest permissions. SYSTEM RPG is unchanged. This is not a compiled APK and not a release approval.
+Standalone source candidate based on V3.2.1. Application ID `id.aryastudio.hunterdiscipline`, versionCode 8. RC1 functionality retained; optional native PiP setup helper added. No new libraries or manifest permissions. SYSTEM RPG is unchanged. This is not a compiled APK and not a release approval.
+
+## RC2 — experimental Smart Permission Setup
+- Only on a user-tapped Grant for missing Usage Access or Overlay, and only on devices reporting PiP capability. Already granted permissions use normal Manage; notification behavior unchanged. A non-exported, separate permission-guide Activity launches actual Android settings and attempts OS-managed PiP. Android may deny PiP or hide it on protected settings; the ordinary settings flow remains available. No accessibility, custom overlay over settings, automatic taps, or battery exemption.
+- Compact native card shows the requested permission and localized status (EN/ID/JA), green when granted; polls only while the guide is started and in PiP, at 1.2 seconds, max five minutes. Dismiss using system controls, expand to Return to app, or return to the host via normal navigation. Host resume closes any remaining helper and refreshes permissions through existing flow. No automatic foreground launch upon permission grant. The guide does not guarantee visibility exclusively over settings (OS controls PiP placement); it is dismissible and time-bounded.
+- Keep existing application ID/signing; versionCode 8. Native PiP transitions, settings task/back behavior, font/size and live permission status have NOT been built or tested on Android. Test both grants, denial, disabled PiP, rotation, dismissal, expansion, host return, and revocation with Play Protect enabled. No change to restriction or usage logic.
 
 ## Build once
 Use the existing Hunter-Discipline-Lab repository and its working GitHub Actions workflow/signing configuration. Upload the app source, root Gradle files and tests from this archive; keep the working workflow and signing key rather than replacing them blindly. Build with JDK 17, Gradle 8.11.1, SDK 35 (`gradle :app:assembleDebug :app:lintDebug`). The old unused SessionRules.java is removed from this source. Do not uninstall a working app just to resolve signing conflicts; back up relevant settings first. Keep Play Protect enabled. Do not run parallel restriction services.
@@ -14,6 +19,7 @@ Use the existing Hunter-Discipline-Lab repository and its working GitHub Actions
 - Existing V3.2.1 safe-area layout, grouped settings, synchronized non-sticky filters, category details, per-app periods, 30-day local history, generic guide, Normal/Strict and SFX retained. Several new strings localized; entire EN/ID/JA coverage is NOT certified. Standalone SFX still Android tones, not SYSTEM RPG assets.
 
 ## Verification performed
+RC2: reran 52 rule tests and 10 timeline tests plus the existing mock UI smoke test; passed. These do not exercise native PiP. Existing RC1 evidence below retained.
 - Pure Java: `bash tests/run.sh` — 52/52 rules (including 21 new cases), 10/10 timeline.
 - `node --check` on inline JS — passed.
 - `python tests/ui_smoke.py` — passed mocked Android bridge flows at widths 320, 360, 412 px (English, selected pages), including permission without notification prompt, active Strict edit, separate Enable, category selection with search, protected app excluded in mock, charts/periods, scroll retention, and existing create/end/disable. No JS exceptions in checked flows, overflow checks on selected pages only. Mock is not native enforcement testing.
